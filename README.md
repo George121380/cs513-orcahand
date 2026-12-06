@@ -1,7 +1,7 @@
 # Measure, Specify, Test: Sim-to-Real Manipulation on a Low-Cost Dexterous Hand
 
 Project page for the USC CSCI 513 (Autonomous Cyber-Physical Systems, Fall 2026) final project by
-Peiqi Liu, Linxuan Chen, Su Cheng, Jiazhen Niu and Autumn Kwon.
+Peiqi Liu, Linxuan Chen, Cheng Su, Jiazhen Niu and Autumn Kwon.
 
 - Live page: https://peiqil.com/cs513-orcahand/
 - Code: https://github.com/George121380/orca-hand-sim2real
