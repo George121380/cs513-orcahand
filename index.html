@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure, Specify, Test: Sim-to-Real Manipulation on a Low-Cost Dexterous Hand</title>
+<meta name="description" content="CSCI 513 project: measuring the sim-to-real differences of a 17-servo ORCA hand, STL specifications with layered runtime safety, and specification-based testing, over pen spinning, cube reorientation and a hammer task.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero col">
+  <h1>Measure, Specify, Test:<br>Sim-to-Real Manipulation on a Low-Cost Dexterous Hand</h1>
+  <p class="authors">
+    <span>Peiqi Liu</span> <span>Linxuan Chen</span> <span>Su Cheng</span> <span>Jiazhen Niu</span> <span>Autumn Kwon</span>
+  </p>
+  <p class="affil">University of Southern California · CSCI 513 Autonomous Cyber-Physical Systems, Fall 2026</p>
+  <nav class="pills">
+    <a class="pill" href="assets/CSCI513_report.pdf">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h8.5L20 7.5V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.8V8h4.2zM7 12h10v1.6H7zm0 3.4h10V17H7z"/></svg>
+      Report (PDF)</a>
+    <a class="pill" href="#video">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-2.2 6v8l6.4-4z"/></svg>
+      Video</a>
+    <a class="pill" href="https://github.com/George121380/orca-hand-sim2real">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      Code</a>
+  </nav>
+</header>
+
+<main class="col">
+
+  <figure class="teaser">
+    <video data-src="media/teaser.mp4" poster="media/teaser.jpg" muted loop playsinline preload="none"
+           width="1280" height="720"></video>
+    <figcaption>Real hand, real time. Eight consecutive random goals by a policy trained only in simulation.</figcaption>
+  </figure>
+
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <div class="lead">
+      <p>Policies trained in simulation often fail on low-cost, servo-driven dexterous hands, and task success alone neither explains such failures nor shows whether they are safe. This report describes one method, applied to three tasks on a 17-servo ORCA hand over a semester, of which only cube reorientation was run on the hardware: <em>measure</em> the physical differences between simulator and hardware, <em>specify</em> the requirements in Signal Temporal Logic (STL) and enforce safety at three levels, and <em>test</em> the controller against the specifications. A first attempt, pen spinning, was never deployed: once compared with the hand, a resting pen slid up to 27&nbsp;mm in simulation but less than 1&nbsp;mm on the hand. For cube reorientation, bench tests and photo calibration identified an 80&nbsp;ms actuator dead time and calibration drift, replay of real commands pointed to fingers roughly 40 times more compliant than modelled, and a low-friction hypothesis was refuted. Tossing, a motion the simulator could not predict, was penalised in training through a new specification. The real-hand rate rose from 0.5 to 3.6 random goals per minute (95&nbsp;% interval 2.6–4.6), with the gain concentrated in the step that added this penalty together with a command rate limit. A retrospective audit of all 82 real runs found no violation of the travel, temperature and current specifications, the rate specification held in every run after it was enforced, and the measured servo positions never left the travel limits; falsification found reproducible failures outside the training range, but the simulator predicts the hand optimistically (about 98&nbsp;% versus 5 of 10 runs keeping the cube). The same pipeline produced hammer and pen-spinning policies that so far succeed only in simulation.</p>
+    </div>
+  </section>
+
+  <section id="video">
+    <h2>Video</h2>
+    <figure>
+      <video id="fullvideo" src="media/CSCI513_OrcaHand_v7b.mp4" poster="media/CSCI513_OrcaHand_v7b.jpg" controls
+             playsinline preload="metadata" width="1920" height="1080"></video>
+      <figcaption>Narrated overview, 5 min (English captions are part of the picture).</figcaption>
+    </figure>
+  </section>
+
+  <section id="method">
+    <h2>One method, three tasks</h2>
+    <div class="cards">
+      <div class="card"><div class="num">1</div><h4>Measure</h4>
+        <p>six physical differences between simulator and hand, found from hardware data and modelled</p></div>
+      <div class="card"><div class="num">2</div><h4>Specify</h4>
+        <p>thirteen STL specifications (ten for the cube, three for the arm); safety rules for tools, hand and arm, each traced to an incident or observation</p></div>
+      <div class="card"><div class="num">3</div><h4>Test</h4>
+        <p>sim-versus-real comparison during development; audit of all 82 real runs and falsification afterwards</p></div>
+    </div>
+    <figure>
+      <img src="img/fig_overview.png" alt="Method: measure, learn, specify, test, with feedback paths; and the three tasks of the semester.">
+      <figcaption>Measured physical differences parameterise the training simulator; safety rules apply to the
+      bring-up tools, to the policy on the hand and to arm motion; the same STL specifications are enforced or answered by a stop at run time and serve as the
+      test oracle. Failed tests lead back to the model, the specifications or the training distribution. Bottom: pen
+      spinning was never deployed, cube reorientation used the full loop, and the hammer task reused it from the
+      start.</figcaption>
+    </figure>
+  </section>
+
+  <section id="pen">
+    <h2>Why we measure first: pen spinning</h2>
+    <p>Pen spinning was the original goal. In October a policy turned a pen by 30° in 81&nbsp;% of simulated trials, but no
+    pen policy ever reached the hand. When a pen bench finally compared hand and simulator directly, the simulated gravity turned out to be off by 81°, a
+    resting pen moved at most 0.83&nbsp;mm on the hand but slid up to 27&nbsp;mm in simulation, and the cameras delivered a
+    pen pose only about twice per second during placement trials. We switched to a cube that two cameras track at 15–30 frames per second, and measured
+    the plant before learning.</p>
+    <figure>
+      <img src="img/fig_pen.png" alt="Pen study: simulated pen bench; resting-pen drift real versus simulation for five poses; tracking rate of pen and cube.">
+    </figure>
+  </section>
+
+  <section id="measure">
+    <h2>Measuring the physical differences</h2>
+    <div class="table-wrap">
+      <table class="specs">
+        <thead><tr><th>Difference</th><th>Observation on the hand</th><th>Identified by</th><th>Model in simulation</th></tr></thead>
+        <tbody>
+          <tr><td>Actuator dynamics</td><td>80&nbsp;ms apparent dead time; gain 0.30 at 3&nbsp;Hz</td><td>bench tests of 16 servos</td><td>delay + acceleration and speed limits</td></tr>
+          <tr><td>Calibration drift</td><td>re-tensioning shifts the joint mapping by up to 32°</td><td>photo bundle adjustment (1.40&nbsp;px)</td><td>re-identified mapping; residual error randomised</td></tr>
+          <tr><td>Tendon compliance</td><td>cube turned 12.8° per 2&nbsp;s where simulation predicted 65.4°</td><td>replay of real commands from real states</td><td>joint stiffness 0.15–0.8 instead of 8&nbsp;N·m/rad</td></tr>
+          <tr><td>Contact friction</td><td>silicone pads grip, printed links slip</td><td>replay; hypothesis tests on the hand</td><td>silicone 0.9–2.4, plastic 0.2–0.5</td></tr>
+          <tr><td>Contact geometry</td><td>sloped wall behind the palm; palm tilted 2.4°</td><td>tag measurement, camera accelerometer</td><td>wall and palm hollow in the collision model</td></tr>
+          <tr><td>Perception</td><td>latency, dropouts, offsets of several mm</td><td>two-camera consistency; replay</td><td>delayed, noisy, offset pose with dropouts</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Changing one factor at a time in simulation did not find the cause: friction, calibration errors or weaker
+    fingers left a 90° turn at 97–100&nbsp;% success, and the two perturbations that made it fail did not match the
+    hand. Replaying 693 windows of real commands from real states pointed to the cause: the fingers behave roughly 40
+    times softer than modelled (the best fit lies at the edge of the searched range). With this compliance the simulator
+    also predicts the first policy's failure (1.7 instead of 20.9 goals per minute; 0.45 on the hand), but the measured
+    model alone did not raise the real rate (0.45 → 0.54 goals per minute). A low-friction hypothesis reproduced one statistic, but a policy trained on it reached
+    zero goals on the hand.</p>
+    <figure>
+      <img src="img/fig_diag.png" alt="Single-factor screening, replay of real commands, predicted versus real rate.">
+    </figure>
+  </section>
+
+  <section id="toss">
+    <h2>What the simulator could not predict: tossing</h2>
+    <p>Even with the measured compliance, the simulated policy flipped the cube by briefly lifting it, a contact regime
+    where simulation and hardware disagree; on the hand the fingers slid under the cube without lifting it. Instead of modelling it, we penalised it:
+    the specification <i>φ</i><sub>notoss</sub> forbids sustained lift and spin, and its instantaneous form became a
+    training penalty. The share of lifted steps fell from 15&nbsp;% to 4&nbsp;%, and the hand produced its first
+    consecutive flips. The real-hand gain came in this step, which also added a command rate limit; the two effects
+    cannot be separated with these runs.</p>
+    <div class="media-row">
+      <video data-src="media/gap2_toss.mp4" poster="media/gap2_toss.jpg" muted loop playsinline preload="none"
+             width="1280" height="474"></video>
+      <img src="img/gap2_bars.png" width="753" height="537" alt="Simulated steps with the cube lifted above 13 mm: 15 % Soft-finger, 6 % No-toss, 4 % Final.">
+    </div>
+    <p class="note">Left: a policy trained before the specification, from the same start state on the real hand and in
+    simulation (real time).</p>
+  </section>
+
+  <section id="safety">
+    <h2>Safety at three levels</h2>
+    <div class="table-wrap">
+      <table class="specs">
+        <thead><tr><th>Level</th><th>Rule</th><th>Motivated by</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3"><i>Servos and bring-up tools</i></td><td>travel limits set by hand; since December&nbsp;2, no software commands beyond them</td><td>an automatic search slipped tendon ratchets at a current that looked like free motion</td></tr>
+          <tr><td>console and calibration tools: whole-hand torque release on a stalled, overloaded or non-tracking finger</td><td>fingers can jam against each other or the object</td></tr>
+          <tr><td>multi-turn positions unwrapped; unread servos never commanded</td><td>the same shaft position reads differently after power-up</td></tr>
+          <tr><td rowspan="4"><i>Runtime monitor on the hand</i></td><td>joint targets move at most 0.15&nbsp;rad per step</td><td>a policy at full speed flung the cube out of the hand</td></tr>
+          <tr><td>over-temperature only after three consecutive readings; every stop releases torque</td><td>isolated corrupted readings of 57–150&nbsp;°C; in the arm deployment, one such frame aborted a motion and left torque on</td></tr>
+          <tr><td>finger clearance filter (simulation): a control-barrier-function QP keeps fingers at least 5&nbsp;mm apart</td><td>targets within the travel limits can still make two fingers collide</td></tr>
+          <tr><td>rest pose when the cube drifts, sinks or is lost</td><td>the cube leaves the palm centre towards the fingertips before it falls</td></tr>
+          <tr><td rowspan="2"><i>Arm motion</i></td><td>routes checked on the real meshes: table ≥ 8&nbsp;cm in transit, hand–arm ≥ 4&nbsp;cm</td><td>two arm motions stopped with the emergency stop</td></tr>
+          <tr><td>arm guard: joint jumps, table clearance, workspace</td><td>the arm links do not collide in the training simulator</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure>
+      <video data-src="media/guard.mp4" poster="media/guard.jpg" muted loop playsinline preload="none"
+             width="1280" height="474"></video>
+      <figcaption><b>The runtime guard on the real hand</b> (both cameras, real time). The cube has not been seen for
+      0.55&nbsp;s, so the guard overrides the policy and the fingers ease back to the cupped rest pose; once the cube is
+      tracked again near the palm centre, the policy resumes.</figcaption>
+    </figure>
+  </section>
+
+  <section id="results">
+    <h2>Results</h2>
+    <figure>
+      <img src="img/fig_real_progress.png" alt="Real-hand goals per minute for every random-goal run of December 2, by policy.">
+      <figcaption><b>Real-hand performance.</b> Every random-goal run of December&nbsp;2 (dots) and the pooled rate of
+      each phase (bars): 0.5 goals per minute before the no-toss penalty and rate limit (95&nbsp;% interval 0.3–0.8),
+      2.8 after them (1.8–3.7), and 3.6 with training from all start orientations (2.6–4.6); only the first step is
+      statistically resolved. Simulated success barely moved (8.0–9.2 goals per minute).</figcaption>
+    </figure>
+    <figure>
+      <video data-src="media/uncut6x.mp4" poster="media/uncut6x.jpg" muted loop playsinline preload="none"
+             width="1280" height="720"></video>
+      <figcaption><b>One uncut run, 6× speed.</b> The whole 90&nbsp;s run of the final policy on the real hand: eight
+      consecutive random goals.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/fig_stl_matrix.png" alt="Specification audit matrix: runs satisfying each specification per policy, 82 real runs.">
+      <figcaption><b>Specification audit of all 82 real runs.</b> Carried out after the hardware sessions. Travel, temperature and current
+      held in every run, and the measured servo positions never left the travel limits. The naive temperature rule fails
+      in 81 of 82 runs because of single corrupted readings, while the three-reading rule never fails.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/fig_falsify.png" alt="Falsification: share of counterexamples per generation; robustness map over finger stiffness and pad friction.">
+      <figcaption><b>Falsification of the final controller in simulation.</b> With wide bounds, about half of
+      uniformly sampled episodes already fail; CMA-ES concentrates on reproducible failures (48&nbsp;% → 98&nbsp;%
+      counterexamples per generation) at soft, weak or low-friction fingers outside the training range. Inside the
+      training range failures are rare (3.4&nbsp;%, 95&nbsp;% interval 2.7–4.3). The real hand (dashed box) lies in the
+      region of positive mean robustness, near its edge, yet the simulator is optimistic: about 98&nbsp;% predicted versus
+      5 of 10 real runs keeping the cube.</figcaption>
+    </figure>
+  </section>
+
+  <section id="hammer">
+    <h2>Beyond the cube: hammer and pen spinning</h2>
+    <p>The same steps were applied to a hammer task on a UFactory xArm7. The mount was calibrated from images (median outline
+    error 1.8&nbsp;px). When the first pick-up policies could not lift a hammer lying flat, the measured soft fingers
+    explained why (at most 3&nbsp;% in a scripted test), so the hammer is picked up from a rack. In
+    simulation, pick-up with the roll to a fingers-down grasp succeeds in 73.6&nbsp;% of episodes, and the strike policy
+    then hits 9.8 of 10 targets. On the real arm, two motions were stopped with the emergency stop; every route is now
+    checked on the real meshes. The policies have not yet run on the real arm.</p>
+    <p>Pen spinning was then redone with the measured actuator model and joint ranges: a residual policy tracks a
+    retargeted human demonstration and completes the spinning reference in 89.6&nbsp;% of simulated trials with
+    randomised physics (47.0&nbsp;% under full-strength disturbances). Hardware trials are in progress.</p>
+    <figure>
+      <img src="img/fig_transfer.png" alt="Transfer to other tasks in simulation: hammer pick-up, roll and strike; pen spinning with the measured actuator model; success rates.">
+    </figure>
+  </section>
+
+  <section id="limitations">
+    <h2>Limitations</h2>
+    <div class="lead">
+      <p>The specification audit and falsification were applied after the hardware sessions, so they audited rather than guided the development. The gain on the hand coincided with both the no-toss penalty and a command rate limit, the best runs had the object guard off with an operator replacing the cube, policies were tested in chronological order, and the effect of the guard was not measured. The compliance estimate matches distributions of cube motion rather than individual replay windows. The hand has no tactile sensing, so object safety cannot be guaranteed; the clearance filter and the hammer and pen-spinning policies have so far run only in simulation.</p>
+    </div>
+  </section>
+
+  <section id="citation">
+    <h2>Citation</h2>
+    <div class="bib-wrap">
+      <button class="copy" type="button" data-copy="bibtex">Copy</button>
+<pre class="bib" id="bibtex">@techreport{liu2026measure,
+  title       = {Measure, Specify, Test: Sim-to-Real Manipulation on a Low-Cost Dexterous Hand},
+  author      = {Liu, Peiqi and Chen, Linxuan and Cheng, Su and Niu, Jiazhen and Kwon, Autumn},
+  institution = {University of Southern California},
+  note        = {CSCI 513 final project report},
+  year        = {2026}
+}</pre>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="col">
+    <p>Hardware: the <a href="https://arxiv.org/abs/2504.04259">ORCA Hand</a> (open-source design by the ORCA Hand
+    project), built with the community Feetech STS3215 adaptation by MrHuangsLabDIY.</p>
+    <p>AI tools were used in this project; see the report.</p>
+  </div>
+</footer>
+
+<script>
+/* Lazy autoplay for the looping clips (IntersectionObserver), and a fetch-to-blob fallback for any video that has not
+   loaded 6 s after it was requested or fires an error (some Safari / server combinations need it). */
+(function () {
+  var WAIT = 6000;
+
+  function toBlob(v) {
+    if (v.dataset.blob === "1") return;
+    v.dataset.blob = "1";
+    var src = v.dataset.src || v.getAttribute("src");
+    if (!src || location.protocol === "file:") return;
+    fetch(src).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.blob();
+    }).then(function (b) {
+      v.src = URL.createObjectURL(b);
+      v.load();
+      if (v.dataset.visible === "1" && v.muted) { var p = v.play(); if (p) p.catch(function () {}); }
+    }).catch(function () {});
+  }
+
+  function watch(v) {
+    v.addEventListener("error", function () { toBlob(v); });
+    setTimeout(function () { if (v.readyState < 2) toBlob(v); }, WAIT);
+  }
+
+  var loops = document.querySelectorAll("video[data-src]");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting) {
+          v.dataset.visible = "1";
+          if (!v.getAttribute("src")) { v.src = v.dataset.src; watch(v); }
+          var p = v.play(); if (p) p.catch(function () {});
+        } else {
+          v.dataset.visible = "0";
+          v.pause();
+        }
+      });
+    }, { rootMargin: "200px 0px", threshold: 0.1 });
+    loops.forEach(function (v) { io.observe(v); });
+  } else {
+    loops.forEach(function (v) { v.src = v.dataset.src; v.autoplay = true; watch(v); });
+  }
+
+  var full = document.getElementById("fullvideo");
+  if (full) {
+    full.addEventListener("error", function () { toBlob(full); });
+    full.addEventListener("play", function () {
+      setTimeout(function () { if (full.readyState < 2) toBlob(full); }, WAIT);
+    });
+  }
+
+  document.querySelectorAll("button[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = document.getElementById(b.dataset.copy).textContent;
+      var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {});
+    });
+  });
+})();
+</script>
+</body>
+</html>
