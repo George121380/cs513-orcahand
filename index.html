@@ -147,6 +147,10 @@
         </tbody>
       </table>
     </div>
+    <p class="note">The clearance filter was also tested behind two early simulated cube policies trained without it: it
+    cut the steps with fingers in contact from 57–74&nbsp;% to at most 0.12&nbsp;%, at a cost of 3–9 points of goal success.
+    Policies fine-tuned behind the filter still kept their fingers in contact in 53–65&nbsp;% of steps once it was removed:
+    a runtime filter constrains a policy but does not teach it.</p>
     <figure>
       <video data-src="media/guard.mp4" poster="media/guard.jpg" muted loop playsinline preload="none"
              width="1280" height="474"></video>
@@ -202,7 +206,10 @@
     checked on the real meshes. The policies have not yet run on the real arm.</p>
     <p>Pen spinning was then redone with the measured actuator model and joint ranges: a residual policy tracks a
     retargeted human demonstration and completes the spinning reference in 89.6&nbsp;% of simulated trials with
-    randomised physics (47.0&nbsp;% under full-strength disturbances). Hardware trials are in progress.</p>
+    randomised physics (47.0&nbsp;% under full-strength disturbances). It has not run on the hand, and a test before
+    deployment shows why it should not yet: it was trained with a finger stiffness of 2&nbsp;N&nbsp;m/rad and completes 75&nbsp;% of
+    trials at half that stiffness but only 1.6&nbsp;% at a quarter, while the real fingers are softer still. It needs
+    retraining with the measured soft fingers first.</p>
     <figure>
       <img src="img/fig_transfer.png" alt="Transfer to other tasks in simulation: hammer pick-up, roll and strike; pen spinning with the measured actuator model; success rates.">
     </figure>
