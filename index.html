@@ -39,14 +39,14 @@
   <section id="abstract">
     <h2>Abstract</h2>
     <div class="lead">
-      <p>Policies trained in simulation often fail on low-cost, servo-driven dexterous hands, and task success alone neither explains such failures nor shows whether they are safe. We describe one method, applied to three tasks on a 17-servo ORCA hand: <em>measure</em> the physical differences between simulator and hardware, <em>specify</em> the requirements in Signal Temporal Logic (STL) and enforce safety at three levels, and <em>test</em> the controller against the specifications. Only cube reorientation ran on the hardware; pen spinning, the first task, was abandoned when a resting pen slid up to 27&nbsp;mm in simulation but less than 1&nbsp;mm on the hand. For the cube, bench tests and photo calibration identified an 80&nbsp;ms actuator dead time and calibration drift, and replay of real commands pointed to fingers far more compliant than modelled. Tossing, a motion the simulator could not predict, was penalised in training through a new specification. The real-hand rate rose from 0.5 random goals per minute for the first policy to 3.6 (95&nbsp;% interval 2.6–4.6; object guard off, a dropped cube ending the run), but the resolved gain came in one step that added this penalty together with a command rate limit, so the two effects are not separated. An audit of all 82 real runs found no violation of the travel, temperature and current specifications; the rate specification failed in all 43 runs before its limit existed and holds by construction since. Repeated falsification found failures to progress outside the training range and drops or sustained tosses in 2–5&nbsp;% of episodes, but no parameter set near the training range that fails for most seeds; with tracking and run lengths matched, the simulator keeps the cube in 96&nbsp;% of episodes of the final checkpoint, against 4 of 8 comparable real runs. Hammer and revisited pen-spinning policies succeed only in simulation.</p>
+      <p>Policies trained in simulation often fail on low-cost, servo-driven dexterous hands, and task success alone neither explains such failures nor shows whether they are safe. We describe one method, applied to three tasks on a 17-servo ORCA hand: <em>measure</em> the physical differences between simulator and hardware, <em>specify</em> the requirements in Signal Temporal Logic (STL) and enforce safety at three levels, and <em>test</em> the controller against the specifications. Only cube reorientation ran on the hardware; pen spinning, the first task, was abandoned when a resting pen slid up to 27&nbsp;mm in simulation but less than 1&nbsp;mm on the hand. For the cube, bench tests and photo calibration identified an 80&nbsp;ms actuator dead time and calibration drift, and replay of real commands pointed to fingers far more compliant than modelled. Tossing, a motion the simulator could not predict, was penalised in training through a new specification. The real-hand rate rose from 0.45 random goals per minute for the first policy to 3.6 (95&nbsp;% interval 2.6–4.6, object guard off), but the resolved gain came in one step that added this penalty together with a command rate limit, so the two effects are not separated. The command limits hold by construction and, under a stated servo assumption, carry over to the measured servo positions; an audit of all 82 real runs found no violation of the travel, temperature and current specifications, and the rate specification held in all 39 runs with its limit and in none of the 43 without it. Repeated falsification found failures to progress outside the training range and drops or sustained tosses in about 2&nbsp;% of episodes near it, but no re-checked counterexample failed again for most fresh seeds; with tracking and run lengths matched, the simulator keeps the cube in 96&nbsp;% of episodes of the final checkpoint, against 4 of 8 comparable real runs. Hammer and revisited pen-spinning policies succeed only in simulation.</p>
     </div>
   </section>
 
   <section id="video">
     <h2>Video</h2>
     <figure>
-      <video id="fullvideo" src="media/CSCI513_OrcaHand_v8.mp4" poster="media/CSCI513_OrcaHand_v8.jpg" controls
+      <video id="fullvideo" src="media/CSCI513_OrcaHand_v9.mp4" poster="media/CSCI513_OrcaHand_v9.jpg" controls
              playsinline preload="metadata" width="1920" height="1080"></video>
       <figcaption>Narrated overview, 5 min (English captions are part of the picture).</figcaption>
     </figure>
@@ -165,7 +165,7 @@
     <figure>
       <img src="img/fig_real_progress.png" alt="Real-hand goals per minute for every random-goal run of December 2, by policy.">
       <figcaption><b>Real-hand performance.</b> Every random-goal run of December&nbsp;2 (dots) and the pooled rate of
-      each phase (bars): 0.5 goals per minute before the no-toss penalty and rate limit (95&nbsp;% interval 0.3–0.8),
+      each phase (bars): 0.6 goals per minute before the no-toss penalty and rate limit (95&nbsp;% interval 0.3–0.9),
       2.8 after them (1.8–3.7), and 3.6 with training from all start orientations (2.6–4.6); only the first step is
       statistically resolved. Simulated success barely moved (8.0–9.2 goals per minute).</figcaption>
     </figure>
@@ -188,9 +188,9 @@
       (49&nbsp;% → 98&nbsp;% counterexamples per generation), almost all failures to progress with soft, weak or
       low-friction fingers outside the training range. (b) Within the training range about 4&nbsp;% of episodes fail
       for either method, and these failures rarely repeat with fresh seeds; a safety-only search near the training
-      range finds drops and sustained tosses in 2–5&nbsp;% of episodes, concentrated by CMA-ES at stiff fingers and a
-      light cube. (c) The real hand (dashed box) lies in the region of positive mean robustness, but its stiffness is
-      bounded only loosely from below, so it may sit at the edge of the failure region. Even with tracking and run
+      range finds drops and sustained tosses in about 2&nbsp;% of episodes (3&nbsp;% under CMA-ES), concentrated at stiff fingers
+      and a light cube. (c) The identified real-hand region (dashed box, stiffness 0.05–0.35&nbsp;N&nbsp;m/rad) reaches into the failure
+      region at its soft end, because the stiffness is bounded only loosely from below. Even with tracking and run
       lengths matched, the simulator keeps the cube in 96&nbsp;% of episodes, against 4 of 8 comparable real
       runs.</figcaption>
     </figure>
@@ -218,7 +218,7 @@
   <section id="limitations">
     <h2>Limitations</h2>
     <div class="lead">
-      <p>The specification audit and falsification were applied after the hardware sessions, so they audited rather than guided the development. The gain on the hand coincided with both the no-toss penalty and a command rate limit, the best runs had the object guard off with an operator replacing the cube, policies were tested in chronological order, and the effect of the guard was not measured. The compliance estimate matches distributions of cube motion rather than individual replay windows. The hand has no tactile sensing, so object safety cannot be guaranteed; the clearance filter and the hammer and pen-spinning policies have so far run only in simulation.</p>
+      <p>The specification audit and falsification were applied after the hardware sessions, so they audited rather than guided the development. The gain on the hand coincided with both the no-toss penalty and a command rate limit, the best runs had the object guard off, so a drop ended the run, policies were tested in chronological order, and the effect of the guard was not measured. The compliance estimate matches distributions of cube motion rather than individual replay windows. The hand has no tactile sensing, so object safety cannot be guaranteed; the clearance filter and the hammer and pen-spinning policies have so far run only in simulation.</p>
     </div>
   </section>
 
