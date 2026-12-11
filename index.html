@@ -39,7 +39,7 @@
   <section id="abstract">
     <h2>Abstract</h2>
     <div class="lead">
-      <p>Policies trained in simulation often fail on low-cost, servo-driven dexterous hands, and task success alone neither explains such failures nor shows whether they are safe. We describe one method, applied to three tasks on a 17-servo ORCA hand: <em>measure</em> the physical differences between simulator and hardware, <em>specify</em> the requirements in Signal Temporal Logic (STL) and enforce safety at three levels, and <em>test</em> the controller against the specifications. Only cube reorientation ran on the hardware; pen spinning, the first task, was abandoned when a resting pen slid up to 27&nbsp;mm in simulation but less than 1&nbsp;mm on the hand. For the cube, bench tests and photo calibration identified an 80&nbsp;ms actuator dead time and calibration drift, and replay of real commands pointed to fingers far more compliant than modelled. Tossing, a motion the simulator could not predict, was penalised in training through a new specification. The real-hand rate rose from 0.45 random goals per minute for the first policy to 3.6 (95&nbsp;% interval 2.6–4.6, object guard off), but the resolved gain came in one step that added this penalty together with a command rate limit, so the two effects are not separated. The command limits hold by construction and, under a stated servo assumption, carry over to the measured servo positions; an audit of all 82 real runs found no violation of the travel, temperature and current specifications, and the rate specification held in all 39 runs with its limit and in none of the 43 without it. Repeated falsification found failures to progress outside the training range and drops or sustained tosses in about 2&nbsp;% of episodes near it, but no re-checked counterexample failed again for most fresh seeds; with tracking and run lengths matched, the simulator keeps the cube in 96&nbsp;% of episodes of the final checkpoint, against 4 of 8 comparable real runs. Hammer and revisited pen-spinning policies succeed only in simulation.</p>
+      <p>Policies trained in simulation often fail on low-cost, servo-driven dexterous hands, and task success alone neither explains such failures nor shows whether they are safe. We describe one method, applied to three tasks on a 17-servo ORCA hand: <em>measure</em> the physical differences between simulator and hardware, <em>specify</em> the requirements in Signal Temporal Logic (STL) and enforce safety at three levels, and <em>test</em> the controller against the specifications. Only cube reorientation ran on the hardware; pen spinning, the first task, was abandoned when a resting pen slid up to 27&nbsp;mm in simulation but less than 1&nbsp;mm on the hand. For the cube, bench tests and photo calibration identified an 80&nbsp;ms actuator dead time and calibration drift, and replay of real commands pointed to fingers far more compliant than modelled. Tossing, a motion the simulator could not predict, was penalised in training through a new specification. The real-hand rate rose from 0.45 random goals per minute for the first policy to 3.6 (95&nbsp;% interval 2.6–4.6, object guard off), but the resolved gain came in one step that added this penalty together with a command rate limit, so the two effects are not separated. The command limits hold by construction and, under stated servo assumptions, keep the measured servo positions within the travel limits; an audit of the 82 real runs found no violation of the travel, temperature and current specifications, and the rate specification held in all 39 runs with its limit and in none of the 43 without it. Repeated falsification found failures to progress outside the training range and drops or sustained tosses in about 2&nbsp;% of episodes near it, but no re-checked counterexample near it failed again for most fresh seeds; with the real tracker's effects applied to the simulated traces and the planned run lengths matched, the simulator keeps the cube in 96&nbsp;% of episodes of the final checkpoint, against 4 of 8 comparable real runs. Hammer and revisited pen-spinning policies succeed only in simulation.</p>
     </div>
   </section>
 
@@ -177,7 +177,7 @@
     </figure>
     <figure>
       <img src="img/fig_stl_matrix.png" alt="Specification audit matrix: runs satisfying each specification per policy, 82 real runs.">
-      <figcaption><b>Specification audit of all 82 real runs.</b> Carried out after the hardware sessions. Travel, temperature and current
+      <figcaption><b>Specification audit of the 82 real runs.</b> Carried out after the hardware sessions. Travel, temperature and current
       held in every run, and the measured servo positions never left the travel limits. The naive temperature rule fails
       in 81 of 82 runs because of single corrupted readings, while the three-reading rule never fails.</figcaption>
     </figure>
@@ -190,9 +190,9 @@
       for either method, and these failures rarely repeat with fresh seeds; a safety-only search near the training
       range finds drops and sustained tosses in about 2&nbsp;% of episodes (3&nbsp;% under CMA-ES), concentrated at stiff fingers
       and a light cube. (c) The identified real-hand region (dashed box, stiffness 0.05–0.35&nbsp;N&nbsp;m/rad) reaches into the failure
-      region at its soft end, because the stiffness is bounded only loosely from below. Even with tracking and run
-      lengths matched, the simulator keeps the cube in 96&nbsp;% of episodes, against 4 of 8 comparable real
-      runs.</figcaption>
+      region at its soft end, because the stiffness is bounded only loosely from below. Even with the real tracker's
+      effects applied to the simulated traces and the planned run lengths matched, the simulator keeps the cube in
+      96&nbsp;% of episodes, against 4 of 8 comparable real runs.</figcaption>
     </figure>
   </section>
 
